@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: 'Segoe UI', sans-serif; text-align: center; overflow-x: hidden; }
+        #deck { 
+            display: grid; grid-template-columns: repeat(13, 1fr); gap: 8px; 
+            padding: 20px; max-width: 1000px; margin: auto; min-height: 400px;
+        }
+        .card { 
+            background: white; color: black; border-radius: 6px; padding: 10px;
+            font-weight: bold; height: 80px; display: flex; align-items: center; 
+            justify-content: center; border: 2px solid #555; font-size: 1.2rem;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.5);
+            transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275), left 0.5s, top 0.5s;
+        }
+        .hearts, .diamonds { color: #e74c3c; }
+        .spades, .clubs { color: #2c3e50; }
+        
+        /* The Shuffle Animation */
+        .shuffling {
+            animation: shuffle-move 0.5s infinite;
+        }
+        @keyframes shuffle-move {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(10px, 10px) rotate(5deg); }
+            50% { transform: translate(-10px, 5px) rotate(-5deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        #status { font-size: 3rem; font-weight: bold; height: 60px; margin: 20px; color: #f1c40f; }
+        .controls { margin-bottom: 20px; }
+        button { 
+            padding: 15px 30px; font-size: 20px; cursor: pointer; border-radius: 8px; 
+            border: none; background: #3498db; color: white; transition: 0.2s;
+        }
+        button:hover { background: #2980b9; transform: scale(1.05); }
+        button:disabled { background: #7f8c8d; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <div id="status">READY?</div>
+    
+    <div class="controls">
+        <button id="start-btn" onclick="startChallenge()">START CHALLENGE</button>
+    </div>
+
+    <div id="deck"></div>
+
+    <script>
+        const suits = ['♠', '♥', '♣', '♦'];
+        const suitsClass = ['spades', 'hearts', 'clubs', 'diamonds'];
+        const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        let deck = [];
+
+        function createDeck() {
+            deck = [];
+            for (let s = 0; s < 4; s++) {
+                for (let r = 0; r < 13; r++) {
+                    deck.push({ s, r, suit: suits[s], rank: ranks[r], class: suitsClass[s] });
+                }
+            }
+            render();
+        }
+
+        function render() {
+            const deckDiv = document.getElementById('deck');
+            deckDiv.innerHTML = '';
+            deck.forEach(card => {
+                const div = document.createElement('div');
+                div.className = `card ${card.class}`;
+                div.innerText = card.rank + card.suit;
+                deckDiv.appendChild(div);
+            });
+        }
+
+        function animateShuffle() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(c => c.classList.add('shuffling'));
+            
+            // Actually shuffle the data
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+        }
+
+        async function startChallenge() {
+            const btn = document.getElementById('start-btn');
+            const status = document.getElementById('status');
+            btn.disabled = true;
+
+            // 1. Countdown
+            const count = ["3...", "2...", "1...", "GO!"];
+            for (let text of count) {
+                status.innerText = text;
+                if (text === "GO!") animateShuffle(); // Visual shuffle starts at GO
+                await new Promise(r => setTimeout(r, 1000));
+            }
+
+            render(); // Show the shuffled mess
+            status.innerText = "STUDENTS SORTING...";
+            status.style.color = "#e74c3c";
+
+            // 2. Machine "Processing" Delay (e.g., 3 seconds)
+            await new Promise(r => setTimeout(r, 3000));
+
+            // 3. Machine Sort
+            status.innerText = "MACHINE DONE!";
+            status.style.color = "#2ecc71";
+            deck.sort((a, b) => (a.s * 13 + a.r) - (b.s * 13 + b.r));
+            render();
+            
+            btn.disabled = false;
+            btn.innerText = "PLAY AGAIN";
+        }
+
+        createDeck();
+    </script>
+</body>
+</html>
